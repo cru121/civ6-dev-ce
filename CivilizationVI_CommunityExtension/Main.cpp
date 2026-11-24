@@ -50,6 +50,7 @@
 #include "CityRadius.h"
 #include "GoldPurchase.h"
 #include "FoodProduction.h"
+#include "Anarchy.h"
 
 static std::once_flag g_initFlag;
 static bool g_consoleAllocated = false;
@@ -201,6 +202,7 @@ static void InitHooks() {
     CityRadius::Create();
     GoldPurchase::Create();
     FoodProduction::Create();
+    Anarchy::Create();
 
     std::cout << "Hooks initialized!\n";
 }

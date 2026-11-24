@@ -16,7 +16,7 @@ namespace hks { struct lua_State; }
 // Great person points per specialist: table DevCE_Specialist_GreatPersonPoints, added to the city's points like District_CitizenGreatPersonPoints.
 //
 // Hooks (all do nothing in mode 0):
-//   GlobalParameters::Initialize   after the game: read the mode and the two tables (the game's own database connection)
+//   GlobalParameters::Initialize   after the game (GlobalParametersHook, shared): read the mode and the two tables (the game's own database connection)
 //   RemoveAllCitizenWorkers        before: room left by locked tiles; after: working count = locked request (trimmed), taken from the free citizens
 //   knapsack call in TryAssignAllWorkers (a jump at 0x110f9a): add one candidate per open slot, apply the chosen specialists
 //   TryAssignAllWorkers            before: cap the free citizens (growth skips RemoveAll); after: fill open slots when the game had no tile candidates

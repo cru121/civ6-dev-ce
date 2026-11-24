@@ -568,6 +568,12 @@
     <ClCompile Include="FoodProduction.cpp">
       <Filter>Source Files\GameCore</Filter>
     </ClCompile>
+    <ClCompile Include="GlobalParametersHook.cpp">
+      <Filter>Source Files\GameCore</Filter>
+    </ClCompile>
+    <ClCompile Include="Anarchy.cpp">
+      <Filter>Source Files\GameCore</Filter>
+    </ClCompile>
     <ClCompile Include="FounderUniques.cpp">
       <Filter>Source Files\GameCore</Filter>
     </ClCompile>
@@ -643,6 +649,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FoodProduction.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GlobalParametersHook.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="Anarchy.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FounderUniques.h">
