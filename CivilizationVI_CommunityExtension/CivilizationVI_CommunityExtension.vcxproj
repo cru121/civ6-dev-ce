@@ -296,6 +296,8 @@
     <ClCompile Include="CityRadius.cpp" />
     <ClCompile Include="GoldPurchase.cpp" />
     <ClCompile Include="FoodProduction.cpp" />
+    <ClCompile Include="HiddenNationality.cpp" />
+    <ClCompile Include="UnitStealth.cpp" />
     <ClCompile Include="GreatPersonAssign.cpp" />
     <ClCompile Include="UnitCommandActions.cpp" />
     <ClCompile Include="UnitPropertyRequirement.cpp" />
@@ -427,6 +429,8 @@
     <ClInclude Include="CityRadius.h" />
     <ClInclude Include="GoldPurchase.h" />
     <ClInclude Include="FoodProduction.h" />
+    <ClInclude Include="HiddenNationality.h" />
+    <ClInclude Include="UnitStealth.h" />
     <ClInclude Include="GreatPersonAssign.h" />
     <ClInclude Include="UnitCommandActions.h" />
     <ClInclude Include="UnitPropertyRequirement.h" />

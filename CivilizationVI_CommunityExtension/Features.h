@@ -17,11 +17,15 @@
 //   CAPABILITY_DEVCE_GW_ARCHIVE          Great Works Archive: relics with no free slot are kept unslotted instead of being lost, archived works
 //                                        are tradable, and the work/slot events are reported to the gameplay script (GWArchive). The
 //                                        GWArchive Lua table itself is always there but only reads state or acts when a script calls it
+//   CAPABILITY_DEVCE_UNIT_STEALTH        units with DEVCE_TRUE_STEALTH are unseen except by DEVCE_STEALTH_DETECT units (UnitStealth;
+//                                        hooks unit visibility, a hot path)
+//   CAPABILITY_DEVCE_HIDDEN_NATIONALITY  units with DEVCE_HIDDEN_NATIONALITY fight everyone like barbarians (HiddenNationality; hooks
+//                                        Player::Diplomacy::IsAtWarWith and 21 of its call sites, a hot path)
 //
 // The answer is read once per game and kept; Features::NewGame() (a new gameplay context) forgets it. A capability must already be in
 // the database when the game starts, as with every game capability.
 namespace Features {
-	enum Id { UpgradeRules, UpgradeFallback, GoldPurchase, FoodProduction, DistrictCitizens, CityRadius, GreatWorksArchive, COUNT };
+	enum Id { UpgradeRules, UpgradeFallback, GoldPurchase, FoodProduction, DistrictCitizens, CityRadius, GreatWorksArchive, UnitStealth, HiddenNationality, COUNT };
 
 	// Resolves the capability hashes and the engine functions that read them. False (every feature then stays off) when the
 	// engine's code is not the expected one.
