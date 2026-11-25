@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="15a442ea-8591-4b41-981f-dafd7dec5daf" version="1">
+	<Properties>
+		<Name>Dev CE Trade Route Yields Test (experimental)</Name>
+		<Teaser>Test: trade routes give food (with God King), gold and faith per wonder (Monument counts as one).</Teaser>
+		<Description>TEST MOD for the Dev CE trade route yields. Every wonder and the Monument add 1 to their city's DEVCE_TRT_WONDERS. Every major civ's routes give: +1 food per wonder in the origin city, +2 gold per wonder in the destination city, +1 faith to the destination city per wonder in the origin city (domestic only). The food one only while God King is slotted. Check the numbers in the trade route chooser. Needs the Dev CE GameCore mod and Dev CE Trade Route Yields.</Description>
+		<Authors>Dev CE</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+		<Mod id="4ff1b99c-9889-468e-8cdd-2c89924613aa" title="Dev CE Trade Route Yields (experimental)" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCTRYT_SQL">
+			<File>Sql/DevCE_TradeRouteYieldsTest.sql</File>
+		</UpdateDatabase>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_TradeRouteYieldsTest.sql</File>
+	</Files>
+</Mod>

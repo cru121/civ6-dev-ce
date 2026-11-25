@@ -568,6 +568,12 @@
     <ClCompile Include="FoodProduction.cpp">
       <Filter>Source Files\GameCore</Filter>
     </ClCompile>
+    <ClCompile Include="TradeRouteCollections.cpp">
+      <Filter>Source Files\GameCore</Filter>
+    </ClCompile>
+    <ClCompile Include="TradeRouteYields.cpp">
+      <Filter>Source Files\GameCore</Filter>
+    </ClCompile>
     <ClCompile Include="FounderUniques.cpp">
       <Filter>Source Files\GameCore</Filter>
     </ClCompile>
@@ -643,6 +649,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FoodProduction.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="TradeRouteCollections.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="TradeRouteYields.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FounderUniques.h">
