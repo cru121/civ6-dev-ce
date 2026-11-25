@@ -568,6 +568,9 @@
     <ClCompile Include="FoodProduction.cpp">
       <Filter>Source Files\GameCore</Filter>
     </ClCompile>
+    <ClCompile Include="MovementRules.cpp">
+      <Filter>Source Files\GameCore</Filter>
+    </ClCompile>
     <ClCompile Include="FounderUniques.cpp">
       <Filter>Source Files\GameCore</Filter>
     </ClCompile>
@@ -643,6 +646,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FoodProduction.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="MovementRules.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="FounderUniques.h">

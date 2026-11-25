@@ -22,6 +22,7 @@ namespace Features {
 		{ "CAPABILITY_DEVCE_DISTRICT_CITIZENS", "district citizens", 0 },
 		{ "CAPABILITY_DEVCE_CITY_RADIUS", "city radius", 0 },
 		{ "CAPABILITY_DEVCE_GW_ARCHIVE", "great works archive", 0 },
+		{ "CAPABILITY_DEVCE_NO_ENEMY_ROADS", "no enemy roads", 0 },
 	};
 
 	// -1 = not asked in this game yet, 0 = off, 1 = on
