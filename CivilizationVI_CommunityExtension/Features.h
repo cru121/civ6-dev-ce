@@ -17,11 +17,13 @@
 //   CAPABILITY_DEVCE_GW_ARCHIVE          Great Works Archive: relics with no free slot are kept unslotted instead of being lost, archived works
 //                                        are tradable, and the work/slot events are reported to the gameplay script (GWArchive). The
 //                                        GWArchive Lua table itself is always there but only reads state or acts when a script calls it
+//   CAPABILITY_DEVCE_LOCAL_GREAT_PEOPLE  great person points per city, a city reaching a threshold spawns the great person (LocalGreatPeople)
+//   CAPABILITY_DEVCE_CHANCE_GREAT_PEOPLE with the one above: one pooled threshold per city, the class is rolled by the city's points
 //
 // The answer is read once per game and kept; Features::NewGame() (a new gameplay context) forgets it. A capability must already be in
 // the database when the game starts, as with every game capability.
 namespace Features {
-	enum Id { UpgradeRules, UpgradeFallback, GoldPurchase, FoodProduction, DistrictCitizens, CityRadius, GreatWorksArchive, COUNT };
+	enum Id { UpgradeRules, UpgradeFallback, GoldPurchase, FoodProduction, DistrictCitizens, CityRadius, GreatWorksArchive, LocalGreatPeople, ChanceGreatPeople, COUNT };
 
 	// Resolves the capability hashes and the engine functions that read them. False (every feature then stays off) when the
 	// engine's code is not the expected one.

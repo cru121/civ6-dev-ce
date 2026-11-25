@@ -25,7 +25,7 @@
 namespace GoldPurchase {
 	constexpr uintptr_t PURCHASE_CAN_START_OFFSET = 0x680310;         // City::Commands::Purchase::CanStart(handler, city, district, const Command&, bool, results)
 	constexpr uintptr_t XP1_PURCHASE_CAN_START_OFFSET = 0x71be60;     // City::Commands::XP1::Purchase::CanStart (same signature)
-	constexpr uintptr_t XP2_PURCHASE_CAN_START_OFFSET = 0x74ef80;     // City::Commands::XP2::Purchase::CanStart (same signature)
+	constexpr uintptr_t XP2_PURCHASE_CAN_START_OFFSET = 0x74ef80;     // City::Commands::XP2::Purchase::CanStart (same signature); hooked through PurchaseCanStartHook
 	constexpr uintptr_t AI_VALIDATE_GOLD_OFFSET = 0x3fb0a0;           // AI::Control::UnitRequestContract::Validate(contract, AI::Economic&) (vtable +0x80)
 	constexpr uintptr_t GET_UNIT_DEFINITIONS_OFFSET = 0x7d1b40;       // Definitions::GetUnitDefinitions() -> vector<const Unit*>
 	constexpr uintptr_t GET_BUILDING_DEFINITIONS_OFFSET = 0x7d04e0;   // Definitions::GetBuildingDefinitions() -> vector<const Building*>
