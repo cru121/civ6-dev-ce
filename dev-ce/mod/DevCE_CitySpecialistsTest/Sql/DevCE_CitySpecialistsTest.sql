@@ -18,9 +18,9 @@ INSERT INTO DevCE_Specialist_Yields (SpecialistType, YieldType, YieldChange) VAL
 ('SPECIALIST_PRIEST', 'YIELD_FAITH', 2);
 
 -- Slots: city property DEVCE_SPECIALIST_SLOTS_<SpecialistType>, set with the game's EFFECT_ADJUST_CITY_PROPERTY.
-INSERT INTO Types (Type, Kind) VALUES
+INSERT OR IGNORE INTO Types (Type, Kind) VALUES
 ('MODIFIER_DEVCE_TEST_PLAYER_CITIES_ADJUST_PROPERTY', 'KIND_MODIFIER');
-INSERT INTO DynamicModifiers (ModifierType, CollectionType, EffectType) VALUES
+INSERT OR IGNORE INTO DynamicModifiers (ModifierType, CollectionType, EffectType) VALUES
 ('MODIFIER_DEVCE_TEST_PLAYER_CITIES_ADJUST_PROPERTY', 'COLLECTION_PLAYER_CITIES', 'EFFECT_ADJUST_CITY_PROPERTY');
 
 INSERT INTO Modifiers (ModifierId, ModifierType)

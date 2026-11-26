@@ -5,8 +5,8 @@ INSERT OR IGNORE INTO GameCapabilities (GameCapability) VALUES ('CAPABILITY_DEVC
 -- Dev CE gold purchase unlocks: test data.
 -- Every city: build-only city-centre buildings (Walls, Castle, ...). The capital (has the Palace): also the Spy.
 
-INSERT INTO Types (Type, Kind) VALUES ('MODIFIER_DEVCE_TEST_PLAYER_CITIES_ADJUST_PROPERTY', 'KIND_MODIFIER');
-INSERT INTO DynamicModifiers (ModifierType, CollectionType, EffectType) VALUES
+INSERT OR IGNORE INTO Types (Type, Kind) VALUES ('MODIFIER_DEVCE_TEST_PLAYER_CITIES_ADJUST_PROPERTY', 'KIND_MODIFIER');
+INSERT OR IGNORE INTO DynamicModifiers (ModifierType, CollectionType, EffectType) VALUES
 	('MODIFIER_DEVCE_TEST_PLAYER_CITIES_ADJUST_PROPERTY', 'COLLECTION_PLAYER_CITIES', 'EFFECT_ADJUST_CITY_PROPERTY');
 
 INSERT INTO Requirements (RequirementId, RequirementType) VALUES ('DEVCE_TEST_REQUIRES_CITY_HAS_PALACE', 'REQUIREMENT_CITY_HAS_BUILDING');

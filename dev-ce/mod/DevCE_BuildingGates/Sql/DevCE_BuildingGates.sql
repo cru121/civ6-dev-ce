@@ -15,3 +15,13 @@ CREATE TABLE IF NOT EXISTS DevCE_BuildingGates (
 	PRIMARY KEY (BuildingType, Property),
 	FOREIGN KEY (BuildingType) REFERENCES Buildings(BuildingType) ON DELETE CASCADE ON UPDATE CASCADE
 );
+
+-- The same for projects: the project can only be started or continued in a city whose property Property is >= 1. While shut
+-- it leaves the production queue but keeps its progress, and is listed greyed out with Description as the reason.
+CREATE TABLE IF NOT EXISTS DevCE_ProjectGates (
+	ProjectType TEXT NOT NULL,
+	Property TEXT NOT NULL,
+	Description TEXT,
+	PRIMARY KEY (ProjectType, Property),
+	FOREIGN KEY (ProjectType) REFERENCES Projects(ProjectType) ON DELETE CASCADE ON UPDATE CASCADE
+);

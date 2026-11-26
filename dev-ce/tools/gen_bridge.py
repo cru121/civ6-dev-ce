@@ -120,7 +120,7 @@ EDIT_RVA = rva_of(_er[0])
 
 # Interfaces whose generated registration hook also calls a hand-written DevBridge::HandExtra_<iface>(L, t) (declared in DevBridge.h),
 # for methods that are more than one engine call (e.g. GreatPersonAssign.cpp: UnitGreatPerson:SetGreatPersonType).
-HAND_EXTRA = {'IUnitGreatPerson'}
+HAND_EXTRA = {'IUnitGreatPerson', 'IPlayerCulture'}
 
 SKIP = collections.defaultdict(list)
 

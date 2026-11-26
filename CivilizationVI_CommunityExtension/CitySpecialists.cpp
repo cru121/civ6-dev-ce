@@ -2,6 +2,7 @@
 // Licensed under the GNU Affero General Public License v3.0 (see LICENSE.txt).
 #include "CitySpecialists.h"
 #include "CitizenWorkersHook.h"
+#include "GlobalParametersHook.h"
 #include "Runtime.h"
 #include "DevBridge.h"
 #include "HavokScript.h"
@@ -15,7 +16,6 @@ namespace CitySpecialists {
 	struct Item { void* plot; int food; int priority; int score; int pad; };
 	static_assert(sizeof(Item) == 0x18, "SimpleScoring is 0x18 bytes");
 
-	typedef void(__fastcall* GlobalParametersInitializeFn)(void* params, void* connection);
 	typedef void(__fastcall* RemoveAllFn)(void* citizens, bool send);
 	typedef bool(__fastcall* TryAssignFn)(void* citizens, bool send);
 	typedef Item* (__fastcall* KnapsackFn)(Item* begin, Item* end, unsigned capacity, int foodNeeded, bool flag);
@@ -64,7 +64,6 @@ namespace CitySpecialists {
 	static volatile bool gYieldsReady = false;
 	static char gMarker[MAX_TYPES];   // the candidate's `plot` for type t is &gMarker[t]
 
-	static GlobalParametersInitializeFn orig_GlobalParametersInitialize;
 	static RemoveAllFn orig_RemoveAll;
 	static TryAssignFn orig_TryAssign;
 	static GetYieldFromTilesFn orig_GetYieldFromTiles;
@@ -82,7 +81,7 @@ namespace CitySpecialists {
 
 	struct Check { const char* name; uintptr_t rva; uint8_t bytes[36]; size_t n; };
 	static const Check kChecks[] = {
-		{ "GlobalParameters::Initialize", GLOBAL_PARAMETERS_INITIALIZE_OFFSET, { 0x48, 0x8b, 0xc4, 0x48, 0x89, 0x58, 0x08, 0x48, 0x89, 0x70, 0x10, 0x57, 0x48, 0x81, 0xec, 0x90 }, 16 },
+		// GlobalParameters::Initialize is hooked through GlobalParametersHook (shared with the anarchy controls), which checks it
 		{ "GlobalParameters::Initialize: release query", 0x1f49ce, { 0xff, 0x50, 0x08 }, 3 },
 		// query slots: bind text +0x90, step +0x20, reset +0x38 (GlobalParameters::Get); text +0xf0, prepare +0x18 (NameManager); int +0x110 (start positions)
 		{ "GlobalParameters::Get: bind text", 0x1f0814, { 0xff, 0x90, 0x90, 0x00, 0x00, 0x00 }, 6 },
@@ -474,8 +473,8 @@ namespace CitySpecialists {
 		for (int t = 0; t < gNumTypes; t++) DevBridge::Log("[CitySpecialists]   %s: %d yield rows, %d great person point rows", gTypes[t].name, gTypes[t].numRows, gTypes[t].numGpp);
 	}
 
-	static void __fastcall Hook_GlobalParametersInitialize(void* params, void* connection) {
-		orig_GlobalParametersInitialize(params, connection);
+	// After the game's GlobalParameters::Initialize (GlobalParametersHook)
+	static void __fastcall Post_GlobalParametersInitialize(void* params, void* connection) {
 		__try { LoadTables(connection); }
 		__except (EXCEPTION_EXECUTE_HANDLER) { gMode = false; gNumTypes = 0; DevBridge::Log("[CitySpecialists] reading the tables faulted: city-centre specialists off"); }
 	}
@@ -621,7 +620,8 @@ namespace CitySpecialists {
 		ReportEventSendPlot = (ReportEventSendPlotFn)(b + REPORT_EVENT_SEND_PLOT_OFFSET);
 		Knapsack = (KnapsackFn)(b + KNAPSACK_OFFSET);
 		gOk = true;
-		const bool ok = Hook(GLOBAL_PARAMETERS_INITIALIZE_OFFSET, (void*)&Hook_GlobalParametersInitialize, &orig_GlobalParametersInitialize)
+		const bool ok = GlobalParametersHook::Ensure()
+			&& (GlobalParametersHook::AddPost(&Post_GlobalParametersInitialize), true)
 			&& CitizenWorkersHook::Ensure()
 			&& (CitizenWorkersHook::SetAround(&Hook_RemoveAll), orig_RemoveAll = CitizenWorkersHook::Base(), true)
 			&& Hook(TRY_ASSIGN_WORKERS_OFFSET, (void*)&Hook_TryAssign, &orig_TryAssign)

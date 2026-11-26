@@ -14,6 +14,7 @@ namespace BuildingGates {
 	typedef void(__fastcall* BuildCollectionFn)(void* builder, void* collection);
 	typedef bool(__fastcall* CanConstructFn)(void* queue, int building, bool exclusionTest, void* plot, void* results, bool a, bool b, bool c, bool d, bool e);
 	typedef bool(__fastcall* CanConstructInnerFn)(void* queue, int building, void* results, bool a, bool b, bool c, bool d, bool e);
+	typedef bool(__fastcall* CanAdvanceFn)(void* queue, int project, bool exclusionTest, void* results, bool a);
 	typedef void(__fastcall* AddStringFn)(void* results, uint32_t key, const void* string);
 	typedef void* (__fastcall* StringCtorFn)(void* string, const char* text);   // Localization::String::String(const char*)
 	typedef void(__fastcall* StringDtorFn)(void* string);                        // Localization::String::~String()
@@ -30,6 +31,7 @@ namespace BuildingGates {
 	static BuildCollectionFn orig_BuildConditions;
 	static CanConstructFn orig_CanConstruct;
 	static CanConstructInnerFn orig_CanConstructInner;
+	static CanAdvanceFn orig_CanAdvance;
 	static AddStringFn AddString;
 	static StringCtorFn StringCtor;
 	static StringDtorFn StringDtor;
@@ -38,7 +40,9 @@ namespace BuildingGates {
 	static bool gOk = false;
 
 	struct Gate { uint32_t key; std::string reason; };
-	static std::vector<std::vector<Gate>> gGates;   // per BuildingTypes index
+	typedef std::vector<std::vector<Gate>> GateTable;
+	static GateTable gGates;          // per BuildingTypes index
+	static GateTable gProjectGates;   // per ProjectTypes index
 	static volatile bool gAny = false;
 
 	struct Check { const char* name; uintptr_t rva; uint8_t bytes[16]; size_t n; };
@@ -52,6 +56,10 @@ namespace BuildingGates {
 		{ "CanConstruct (inner): queue +0x1e8 = city", CAN_CONSTRUCT_INNER_OFFSET + 0x15, { 0x48, 0x8b, 0x81, 0xe8, 0x01, 0x00, 0x00 }, 7 },
 		// AddProgress: CanConstruct(front building) false -> OnRemoveFrontEntry + PopFront (progress kept)
 		{ "BuildQueue::AddProgress: per-turn check", 0xf5178, { 0xe8, 0x43, 0x10, 0x00, 0x00, 0x84, 0xc0, 0x75, 0x31, 0x49, 0x8b, 0xce, 0xe8, 0xe7, 0xc1, 0x00 }, 16 },
+		{ "BuildQueue::CanAdvance (projects)", CAN_ADVANCE_OFFSET, { 0x4c, 0x89, 0x4c, 0x24, 0x20, 0x44, 0x88, 0x44, 0x24, 0x18, 0x89, 0x54, 0x24, 0x10, 0x48, 0x89 }, 16 },
+		{ "CanAdvance: queue +0x1e8 = city", CAN_ADVANCE_OFFSET + 0x25, { 0x48, 0x8b, 0x81, 0xe8, 0x01, 0x00, 0x00 }, 7 },
+		// UpdateProjectProgress: CanAdvance(front project, false, null, true) false -> OnRemoveFrontEntry + PopFront (progress kept)
+		{ "BuildQueue::UpdateProjectProgress: per-turn check", 0x1052af, { 0x45, 0x33, 0xc9, 0xc6, 0x44, 0x24, 0x20, 0x01, 0x45, 0x33, 0xc0, 0x8b, 0xd6, 0xe8, 0x2f, 0x03 }, 16 },
 		{ "Reporting::AddString", ADD_STRING_OFFSET, { 0x48, 0x8b, 0xc4, 0x48, 0x89, 0x58, 0x18, 0x55, 0x48, 0x81, 0xec, 0xb0, 0x00, 0x00, 0x00, 0x48 }, 16 },
 		{ "Utilities::MakeHash", MAKE_HASH_OFFSET, { 0x48, 0x8b, 0xd1, 0x41, 0x83, 0xc8, 0xff, 0x48 }, 8 },
 		{ "Lua City:GetProperty: properties +0x1a0", 0x6c92de, { 0x4c, 0x8d, 0x80, 0xa0, 0x01, 0x00, 0x00 }, 7 },
@@ -68,10 +76,10 @@ namespace BuildingGates {
 		return isNumber ? *(const int*)(v + 8) : 0;
 	}
 
-	// The first shut gate of this building in the queue's city, or null.
-	static const Gate* Shut(void* queue, int building) {
-		if (!gAny || queue == nullptr || building < 0 || building >= (int)gGates.size()) return nullptr;
-		const std::vector<Gate>& gates = gGates[building];
+	// The first shut gate of this building (or project) in the queue's city, or null.
+	static const Gate* Shut(void* queue, int index, const GateTable& table = gGates) {
+		if (!gAny || queue == nullptr || index < 0 || index >= (int)table.size()) return nullptr;
+		const std::vector<Gate>& gates = table[index];
 		if (gates.empty()) return nullptr;
 		void* city = *(void**)((char*)queue + QUEUE_CITY);
 		if (city == nullptr) return nullptr;
@@ -102,40 +110,59 @@ namespace BuildingGates {
 		return Shut(queue, building) == nullptr;
 	}
 
+	// Projects have one check for everything (UI, queueing, per-turn, AI); every caller but the UI listing passes false.
+	static bool __fastcall Hook_CanAdvance(void* queue, int project, bool exclusionTest, void* results, bool a) {
+		const bool r = orig_CanAdvance(queue, project, exclusionTest, results, a);
+		if (!r || exclusionTest) return r;   // listing test: a gated project stays listed (greyed out)
+		const Gate* g = Shut(queue, project, gProjectGates);
+		if (g == nullptr) return r;
+		AddReason(results, g->reason.c_str());
+		return false;
+	}
+
 	// ---- database ---------------------------------------------------------------------------------------------------------
 	template <typename T> static T Slot(void* object, size_t offset) { return (T)(*(void***)object)[offset / 8]; }
 
-	static void LoadTables(void* connection) {
-		gAny = false;
-		gGates.clear();
-		if (connection == nullptr) return;
-		void* q = Slot<DbPrepareFn>(connection, 0x18)(connection, "SELECT count(*) FROM Buildings", -1);
-		if (q == nullptr) return;
+	// Reads one gate table into table (index = position in the item table by rowid, as the game numbers them); returns the rows.
+	static int LoadTable(void* connection, GateTable& table, const char* items, const char* typeColumn, const char* gates) {
+		table.clear();
+		std::string sql = std::string("SELECT count(*) FROM ") + items;
+		void* q = Slot<DbPrepareFn>(connection, 0x18)(connection, sql.c_str(), -1);
+		if (q == nullptr) return 0;
 		const int count = Slot<DbStepFn>(q, 0x20)(q) ? Slot<DbIntFn>(q, 0x110)(q, 0) : 0;
 		Slot<DbResetFn>(q, 0x38)(q);
 		Slot<DbReleaseFn>(q, 0x08)(q);
-		gGates.assign(count > 0 ? count : 0, {});
-		// building index = position in Buildings by rowid, as the game numbers them
-		q = Slot<DbPrepareFn>(connection, 0x18)(connection,
-			"SELECT (SELECT count(*) FROM Buildings x WHERE x.rowid < b.rowid), g.Property, g.Description "
-			"FROM DevCE_BuildingGates g JOIN Buildings b ON b.BuildingType = g.BuildingType", -1);
+		table.assign(count > 0 ? count : 0, {});
+		sql = std::string("SELECT (SELECT count(*) FROM ") + items + " x WHERE x.rowid < i.rowid), g.Property, g.Description FROM "
+			+ gates + " g JOIN " + items + " i ON i." + typeColumn + " = g." + typeColumn;
+		q = Slot<DbPrepareFn>(connection, 0x18)(connection, sql.c_str(), -1);
 		if (q == nullptr) {
-			DevBridge::Log("[BuildingGates] no DevCE_BuildingGates table: building gates off");
-			return;
+			DevBridge::Log("[BuildingGates] no %s table: those gates off", gates);
+			return 0;
 		}
 		int rows = 0;
 		while (Slot<DbStepFn>(q, 0x20)(q)) {
-			const int building = Slot<DbIntFn>(q, 0x110)(q, 0);
+			const int index = Slot<DbIntFn>(q, 0x110)(q, 0);
 			const char* property = Slot<DbTextFn>(q, 0xf0)(q, 1);
 			const char* reason = Slot<DbTextFn>(q, 0xf0)(q, 2);
-			if (property == nullptr || property[0] == '\0' || building < 0 || building >= (int)gGates.size()) continue;
-			gGates[building].push_back({ MakeHash(property), (reason != nullptr && reason[0] != '\0') ? reason : DEFAULT_REASON });
+			if (property == nullptr || property[0] == '\0' || index < 0 || index >= (int)table.size()) continue;
+			table[index].push_back({ MakeHash(property), (reason != nullptr && reason[0] != '\0') ? reason : DEFAULT_REASON });
 			rows++;
 		}
 		Slot<DbResetFn>(q, 0x38)(q);
 		Slot<DbReleaseFn>(q, 0x08)(q);
-		gAny = rows > 0;
-		DevBridge::Log("[BuildingGates] %s: %d gate rows", gAny ? "ON" : "no gate rows, off", rows);
+		return rows;
+	}
+
+	static void LoadTables(void* connection) {
+		gAny = false;
+		gGates.clear();
+		gProjectGates.clear();
+		if (connection == nullptr) return;
+		const int buildings = LoadTable(connection, gGates, "Buildings", "BuildingType", "DevCE_BuildingGates");
+		const int projects = LoadTable(connection, gProjectGates, "Projects", "ProjectType", "DevCE_ProjectGates");
+		gAny = buildings + projects > 0;
+		DevBridge::Log("[BuildingGates] %s: %d building gate rows, %d project gate rows", gAny ? "ON" : "no gate rows, off", buildings, projects);
 	}
 
 	static void SafeLoadTables(void* connection) {
@@ -176,7 +203,8 @@ namespace BuildingGates {
 		gOk = true;
 		const bool ok = Hook(BUILD_CONDITIONS_OFFSET, (void*)&Hook_BuildConditions, &orig_BuildConditions)
 			&& Hook(CAN_CONSTRUCT_OFFSET, (void*)&Hook_CanConstruct, &orig_CanConstruct)
-			&& Hook(CAN_CONSTRUCT_INNER_OFFSET, (void*)&Hook_CanConstructInner, &orig_CanConstructInner);
+			&& Hook(CAN_CONSTRUCT_INNER_OFFSET, (void*)&Hook_CanConstructInner, &orig_CanConstructInner)
+			&& Hook(CAN_ADVANCE_OFFSET, (void*)&Hook_CanAdvance, &orig_CanAdvance);
 		DevBridge::Log("[BuildingGates] hooks %s (gates are read when the database loads)", ok ? "installed" : "FAILED");
 	}
 }

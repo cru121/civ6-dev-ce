@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="59df59cb-bf70-4537-9ca5-8cccde1cd1be" version="1">
+	<Properties>
+		<Name>Dev CE Hidden Nationality Test</Name>
+		<Teaser>Warriors and Slingers have hidden nationality: they fight every other player like barbarians, without war (needs Dev CE).</Teaser>
+		<Description>Test for Dev CE hidden nationality. Every player's Warriors and Slingers get the unit property DEVCE_HIDDEN_NATIONALITY = 1. Other players treat them like barbarian units: both sides can attack without declaring war, they enter closed borders, they cannot capture cities and give their own city no garrison strength.</Description>
+		<Authors>slothoth</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCHN_SQL">
+			<File>Sql/DevCE_HiddenNationalityTest.sql</File>
+		</UpdateDatabase>
+		<UpdateText id="DCHN_TEXT">
+			<File>Sql/DevCE_HiddenNationalityTest_Text.sql</File>
+		</UpdateText>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_HiddenNationalityTest.sql</File>
+		<File>Sql/DevCE_HiddenNationalityTest_Text.sql</File>
+	</Files>
+</Mod>
