@@ -19,6 +19,8 @@
 //   Unit::Placement::Set                                  when a local-player detector moves, stealthed units near its old and new
 //                                                         plots whose revealed state changed get the engine's unit-visibility event
 //                                                         (the UI only redraws hidden units when the engine's stealth layer changes)
+//   Unit::Manager::DestroyUnit                            the same redraw when a local-player detector is removed (killed, deleted,
+//                                                         delayed death); a dying unit (+0x2e8) never counts as a detector
 //   Combat::Manager::ResolveCombat                        stealthed combatants visible during it; afterwards revealed cleared + redraw
 //   Combat::Manager::GetBestDefender (both)               an undetected stealthed unit is no defender / blocker for the moving or
 //                                                         attacking player (even with "ignore visibility"), nor for the local
@@ -27,6 +29,14 @@
 //   Combat::Manager::IsEnemyAt                            same rule (MoveTo::Update stops before a plot with an enemy)
 //   Placement::GetFriendlyUnitsOfTypeCount               an undetected stealthed unit does not use up the mover's stacking slot
 //                                                         (at peace it otherwise makes the plot unreachable for the pathfinder)
+//   Formation::Movement::IsSlowedByZOC (both)             zone of control: while a formation of truly stealthed units is tested,
+//                                                         IsVisible (which Rules::Movement::IsInEnemyZOC asks for each enemy unit
+//                                                         next to the plot) drops the enemy units whose owner has not detected it,
+//                                                         so a hidden stealthed unit ignores their zones of control and a revealed
+//                                                         one does not (per player).
+//   District::Instance::IsDefensible                      the same for districts (walls, encampments): inside that test a
+//                                                         district whose owner has not detected the formation is not defensible
+//                                                         (outside it every caller gets the game's answer)
 namespace UnitStealth {
 	constexpr uintptr_t IS_VISIBLE_UNIT_OFFSET = 0x3578d0;           // bool Visibility::Instance::IsVisible(vis, const Unit*)
 	constexpr uintptr_t COMBAT_IS_UNIT_VISIBLE_OFFSET = 0x15a770;    // bool Combat::Manager::IsUnitVisible(PlayerTypes, const Unit*, unsigned flags); 0x100 = ignore visibility
@@ -54,17 +64,29 @@ namespace UnitStealth {
 	constexpr uintptr_t IS_VALID_LOCATION_OFFSET = 0x3b0740;         // int Unit::Placement::IsValidLocation(Formation*, plot, flags, PlotCoord* out, int, std::function*): 2 = use *out
 	constexpr uintptr_t SET_FORMATION_OFFSET = 0x3b1960;             // int Unit::Placement::Set(Formation*, plot, flags, flags2)
 	constexpr uintptr_t SET_BOOL_OFFSET = 0x5102a0;                  // MoveAssignmentDo<bool>(FAutoVariable<bool>*, const bool*, bool) (as RangedAttackInto sets revealed)
+	constexpr uintptr_t SLOWED_BY_ZOC_OFFSET = 0x1a8550;             // bool Formation::Movement::IsSlowedByZOC(formation, const Plot*, const Plot*, void*): MoveTo (moved into ZOC), MovementCost, pathfinder, IsInZOC
+	constexpr uintptr_t SLOWED_BY_ZOC_ATTR_OFFSET = 0x1a8440;        // bool Formation::Movement::IsSlowedByZOC(formation, const Plot*, const Plot*, void*, attributes*): CalculateMovementPoints
+	constexpr uintptr_t ZOC_IS_VISIBLE_CALL = 0x37863a;              //   Rules::Movement::Instance::IsInEnemyZOC: IsVisible(moving player's visibility, enemy unit)
+	constexpr uintptr_t ZOC_IS_DEFENSIBLE_CALL = 0x3784fc;           //   ... and IsDefensible(district on a neighbouring plot)
+	constexpr uintptr_t IS_DEFENSIBLE_OFFSET = 0x192890;             // bool District::Instance::IsDefensible(district)
+	constexpr uintptr_t DISTRICT_OWNER_OFFSET = 0x191b40;            // PlayerTypes District::Instance::GetOwner(district)
+	constexpr uintptr_t DESTROY_UNIT_OFFSET = 0x64fc20;              // void Unit::Manager::DestroyUnit(manager, Unit*, bool, int): every unit removal (vtable +0x60; DoDelayedDeath, Kill, combat)
+	constexpr uintptr_t DO_DELAYED_DEATH_OFFSET = 0x64ffe0;          //   DoDelayedDeath: cmp byte [unit +0x2e8], 0 ... call [vtable +0x60] (layout check only)
 
 	constexpr uintptr_t VIS_PLAYER = 0x98;           // Visibility::Instance: viewing PlayerTypes
 	constexpr uintptr_t UNIT_X = 0xf8;               // Unit::Instance: plot x, y (< -9999 = off the map)
 	constexpr uintptr_t UNIT_Y = 0xfc;
 	constexpr uintptr_t UNIT_OWNER = 0x128;
 	constexpr uintptr_t UNIT_ID = 0xb0;
-	constexpr uintptr_t UNIT_PROPERTIES = 0x1e0;     //   properties FAutoVariable (map at +0x10)
+	constexpr uintptr_t UNIT_PROPERTIES = 0x1f0;     //   properties Data::VariantMap (in the FAutoVariable at +0x1e0)
 	constexpr uintptr_t UNIT_HIDDEN = 0x700;         //   bool: hidden visibility (the game's effect)
 	constexpr uintptr_t UNIT_REVEALED = 0x718;       //   bool: revealed (set by a ranged attack, cleared at the owner's turn start)
 	constexpr uintptr_t UNIT_REVEALED_VAR = 0x708;   //   its FAutoVariable
 	constexpr uintptr_t UNIT_FORMATION = 0xbb8;      //   Formation::Instance*
+	constexpr uintptr_t UNIT_DYING = 0x2e8;          //   bool: delayed death (Lua IsDelayedDeath), removed at the end of the batch
+	constexpr uintptr_t FORMATION_OWNER = 0xd8;      // Formation::Instance: PlayerTypes
+	constexpr uintptr_t FORMATION_UNIT_IDS = 0x258;  //   unit ids (uint32*), count at +0x268
+	constexpr uintptr_t FORMATION_UNIT_COUNT = 0x268;
 	constexpr uintptr_t PLAYER_LIST = 0xa20;          // Player::Manager: PlayerTypes* begin, end (+0xa28)
 	constexpr uintptr_t PLAYER_UNITS = 0x6c8;        // Player::Instance: Player::Units*
 	constexpr uintptr_t UNITS_LIST = 0xd0;           // Player::Units: list head; node +0 = Unit*, +0x10 = next

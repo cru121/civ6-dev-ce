@@ -6,7 +6,7 @@
 // capability CAPABILITY_DEVCE_CITY_RADIUS (a Types row of KIND_CAPABILITY and a GameCapabilities row) a city with the property
 // DEVCE_CITY_EXTRA_RINGS works, buys and swaps tiles out to 3 + that many rings (capped at 5). Properties add up, so a civ
 // trait giving +1 and a wonder giving +1 make 5; other cities building the wonder get 4. Culture border growth prefers tiles
-// inside the radius. District and wonder placement stay at 3 (CanHaveDistrict / CanHaveWonder have their own distance check).
+// inside the radius. Districts and wonders can be placed out to the city's radius as well.
 //
 // Why a capability: every city's per-tile arrays (citizens, AI plot data) are sized from the plot count when the city is
 // founded. With the capability that count is 91 (radius 5) for every city of the game; a save keeps its mods, so a game
@@ -23,6 +23,8 @@
 //   City::Gold::GetPlotPurchaseCost            "distance > CITY_MAX_BUY_PLOT_RANGE" jump: allowed up to the city's radius
 //   City::Culture::CanSwapPlotFromCity         "distance > 3" jump: allowed up to the city's radius
 //   City::Culture::GetBuyablePlotList          "distance <= 3" (border growth prefers these tiles): the city's radius
+//   Improvement::Builder::CanHaveDistrict      "distance > 3" (district placement): allowed up to the city's radius
+//   Improvement::Builder::CanHaveWonder        "distance <= 3" (wonder placement): the city's radius
 namespace CityRadius {
 	constexpr uintptr_t PLOTS_FROM_RADIUS_OFFSET = 0x447d0;      // static unsigned ComputePlotsFromRadius(int)
 	constexpr uintptr_t EDIT_PLOT_FROM_INDEX_OFFSET = 0x44980;   // static Plot* EditPlotFromCityIndex(City*, int)
@@ -49,6 +51,12 @@ namespace CityRadius {
 	constexpr uintptr_t CULTURE_CMP = 0x11c2d6;                  // GetBuyablePlotList: cmp eax, 3; jle within (Culture* at [rsp + 0x110])
 	constexpr uintptr_t CULTURE_WITHIN = 0x11c205;
 	constexpr uintptr_t CULTURE_BEYOND = 0x11c2df;
+	constexpr uintptr_t DISTRICT_CMP = 0x25a590;                 // CanHaveDistrict: cmp eax, 3; jg fail (short; City* at [rsp + 0xd0])
+	constexpr uintptr_t DISTRICT_PASS = 0x25a595;
+	constexpr uintptr_t DISTRICT_FAIL = 0x25a606;
+	constexpr uintptr_t WONDER_CMP = 0x25bbe7;                   // CanHaveWonder: cmp eax, 3; jle pass (short; City* at [rsp + 0x128])
+	constexpr uintptr_t WONDER_PASS = 0x25bbf3;
+	constexpr uintptr_t WONDER_FAIL = 0x25bbec;
 
 	constexpr uintptr_t CITY_X = 0xc0;
 	constexpr uintptr_t CITY_Y = 0xc4;

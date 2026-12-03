@@ -64,6 +64,12 @@ namespace CityRadius {
 		{ "GetBuyablePlotList: prologue", 0x11bf25, { 0x48, 0x89, 0x4c, 0x24, 0x08, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57 }, 16 },
 		{ "GetBuyablePlotList: frame 0xd0", 0x11bf35, { 0x48, 0x81, 0xec, 0xd0, 0x00, 0x00, 0x00 }, 7 },
 		{ "GetBuyablePlotList: Culture* at [rsp+0x110]", 0x11c381, { 0x48, 0x8b, 0x84, 0x24, 0x10, 0x01, 0x00, 0x00, 0x48, 0x8b, 0x08 }, 11 },
+		// mov rcx,[rsp+0xd0] (City*, null skips the test) ... call GetPlotDistance; cmp eax,3; jg fail
+		{ "CanHaveDistrict: City* at [rsp+0xd0]", 0x25a536, { 0x48, 0x8b, 0x8c, 0x24, 0xd0, 0x00, 0x00, 0x00, 0x4c, 0x89, 0x7c, 0x24, 0x50 }, 13 },
+		{ "CanHaveDistrict: distance test", DISTRICT_CMP - 5, { 0xe8, 0x30, 0xb9, 0xdb, 0xff, 0x83, 0xf8, 0x03, 0x7f, 0x71, 0x41, 0x0f, 0xbf, 0x7e, 0x3c }, 15 },
+		// mov rcx,[rsp+0x128] (City*, null skips the test) ... call GetPlotDistance; cmp eax,3; jle pass; xor al,al
+		{ "CanHaveWonder: City* at [rsp+0x128]", 0x25bba3, { 0x48, 0x8b, 0x8c, 0x24, 0x28, 0x01, 0x00, 0x00, 0x8b, 0x47, 0x0c }, 11 },
+		{ "CanHaveWonder: distance test", WONDER_CMP - 5, { 0xe8, 0xd9, 0xa2, 0xdb, 0xff, 0x83, 0xf8, 0x03, 0x7e, 0x07, 0x32, 0xc0, 0xe9 }, 13 },
 	};
 
 	// ---- the rule --------------------------------------------------------------------------------------------------------
@@ -260,6 +266,16 @@ namespace CityRadius {
 		return Write(site, b, sizeof(b));
 	}
 
+	// Replaces the 5 bytes "cmp eax, 3; jcc short" at site with "jmp stub".
+	static bool JumpTo5(uintptr_t site, uintptr_t stub) {
+		const intptr_t rel = (intptr_t)stub - (intptr_t)(site + 5);
+		if (rel > INT32_MAX || rel < INT32_MIN) return false;
+		uint8_t b[5] = { 0xe9, 0, 0, 0, 0 };
+		const int32_t r = (int32_t)rel;
+		memcpy(b + 1, &r, 4);
+		return Write(site, b, sizeof(b));
+	}
+
 	// ---- setup ------------------------------------------------------------------------------------------------------------
 	// Ring k starts at (0, k) and walks the six sides; this is the game's order (checked against its tables below).
 	static void BuildTables() {
@@ -336,9 +352,18 @@ namespace CityRadius {
 		const std::vector<uint8_t> culture = Stub({ 0x48, 0x8b, 0x8c, 0x24, 0x70, 0x01, 0x00, 0x00,  // mov rcx, [rsp + 0x110 + 0x38 + 0x28] (Culture*)
 			0x48, 0x8b, 0x09, 0x8b, 0xd0 },                                                            // mov rcx, [rcx] (city); mov edx, eax
 			(void*)&Within, b + CULTURE_WITHIN, b + CULTURE_BEYOND);
+		// the stubs' pushes and frame add 0x38 + 0x28 to the site's rsp
+		const std::vector<uint8_t> district = Stub({ 0x48, 0x8b, 0x8c, 0x24, 0x30, 0x01, 0x00, 0x00,  // mov rcx, [rsp + 0xd0 + 0x38 + 0x28] (City*)
+			0x8b, 0xd0 },                                                                               // mov edx, eax
+			(void*)&Within, b + DISTRICT_PASS, b + DISTRICT_FAIL);
+		const std::vector<uint8_t> wonder = Stub({ 0x48, 0x8b, 0x8c, 0x24, 0x88, 0x01, 0x00, 0x00,    // mov rcx, [rsp + 0x128 + 0x38 + 0x28] (City*)
+			0x8b, 0xd0 },                                                                               // mov edx, eax
+			(void*)&Within, b + WONDER_PASS, b + WONDER_FAIL);
 		memcpy(mem, buy.data(), buy.size());
 		memcpy(mem + 0x80, swap.data(), swap.size());
 		memcpy(mem + 0x100, culture.data(), culture.size());
+		memcpy(mem + 0x180, district.data(), district.size());
+		memcpy(mem + 0x200, wonder.data(), wonder.size());
 		FlushInstructionCache(GetCurrentProcess(), mem, 0x1000);
 
 		gOk = true;
@@ -353,7 +378,9 @@ namespace CityRadius {
 		const bool patches = hooks
 			&& Redirect(b + BUY_JG, (uintptr_t)mem)
 			&& Redirect(b + SWAP_JG, (uintptr_t)(mem + 0x80))
-			&& JumpTo(b + CULTURE_CMP, (uintptr_t)(mem + 0x100));
+			&& JumpTo(b + CULTURE_CMP, (uintptr_t)(mem + 0x100))
+			&& JumpTo5(b + DISTRICT_CMP, (uintptr_t)(mem + 0x180))
+			&& JumpTo5(b + WONDER_CMP, (uintptr_t)(mem + 0x200));
 		DevBridge::Log("[CityRadius] %s: with %s, property %s adds rings to a city's radius (max %d)",
 			patches ? "installed" : "FAILED", CAPABILITY, PROPERTY, MAX_RADIUS);
 	}

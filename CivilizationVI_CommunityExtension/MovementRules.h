@@ -45,7 +45,7 @@ namespace MovementRules {
 	constexpr uintptr_t ATTRIBUTES_OWNER = 0x1c;     // signed char PlayerTypes, -1 = none
 
 	constexpr uintptr_t PLAYER_UNITS = 0x6c8;        // Player::Instance: Player::Units*
-	constexpr uintptr_t UNIT_PROPERTIES = 0x1e0;     // Unit::Instance: properties FAutoVariable (map at +0x10)
+	constexpr uintptr_t UNIT_PROPERTIES = 0x1f0;     // Unit::Instance: properties Data::VariantMap (in the FAutoVariable at +0x1e0)
 	constexpr uintptr_t FORMATION_OWNER = 0xd8;      // Formation::Instance: PlayerTypes, unit ids, unit count
 	constexpr uintptr_t FORMATION_UNIT_IDS = 0x258;
 	constexpr uintptr_t FORMATION_UNIT_COUNT = 0x268;
