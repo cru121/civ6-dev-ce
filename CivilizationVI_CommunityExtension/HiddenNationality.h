@@ -49,7 +49,7 @@ namespace HiddenNationality {
 	constexpr uintptr_t PLAYER_ID = 0xd8;            // Player::Instance: PlayerTypes
 	constexpr uintptr_t PLAYER_UNITS = 0x6c8;        // Player::Instance: Player::Units*
 	constexpr uintptr_t UNIT_OWNER = 0x128;
-	constexpr uintptr_t UNIT_PROPERTIES = 0x1e0;     // properties FAutoVariable (map at +0x10)
+	constexpr uintptr_t UNIT_PROPERTIES = 0x1f0;     // properties Data::VariantMap (in the FAutoVariable at +0x1e0)
 	constexpr uintptr_t FORMATION_OWNER = 0xd8;      // Formation::Instance: PlayerTypes, unit ids, unit count
 	constexpr uintptr_t FORMATION_UNIT_IDS = 0x258;
 	constexpr uintptr_t FORMATION_UNIT_COUNT = 0x268;
