@@ -85,6 +85,12 @@ namespace UnitUpgradeRules {
 	constexpr uintptr_t EFFECT_AMOUNT = 0xc;                // AdjustUnitProperty: Amount argument
 	constexpr uintptr_t GET_DIPLOMATIC_TERRITORY_OFFSET = 0x377cd0;   // Rules::Movement::Instance::GetDiplomaticTerritory(rules, player, plot) -> TerritoryTypes (1 = own)
 	constexpr uintptr_t CAN_UPGRADE_TERRITORY_CALL = 0x3b728a;        // CanUpgrade: call GetDiplomaticTerritory (rewritten to call Dev CE)
+	// XP2 Upgrade Start spends the strategic resource only when the unit's plot has an owning city (`cmp cx, -1; je skip` and
+	// `cmp edx, -1; je skip` on the plot's owning CityID), so an upgrade outside borders was free. Both jumps are pointed at the
+	// cost block instead (an owned plot still goes through the game's city test).
+	constexpr uintptr_t XP2_UPGRADE_NO_CITY_JUMP_1 = 0x746de7;        // je skip (0f 84 rel32) -> je cost block (rel32 0x20)
+	constexpr uintptr_t XP2_UPGRADE_NO_CITY_JUMP_2 = 0x746df0;        // je skip (0f 84 rel32) -> je cost block (rel32 0x17)
+	constexpr uintptr_t XP2_UPGRADE_COST_BLOCK = 0x746e0d;            // cmp dword ptr [rsi+0x228], 0 (then GetUpgradeResourceCost, ChangeResourceAmount)
 	constexpr uintptr_t UNIT_PROPERTIES = 0x1f0;            // Unit::Instance: Data::VariantMap (vtable +0x60 = get(key) -> Variant*)
 	constexpr const char* OUTSIDE_TERRITORY_EFFECT = "EFFECT_DEVCE_UNIT_UPGRADE_OUTSIDE_TERRITORY";
 	constexpr const char* OUTSIDE_TERRITORY_PROPERTY = "DEVCE_UPGRADE_OUTSIDE_TERRITORY";

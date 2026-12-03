@@ -472,6 +472,39 @@ namespace UnitUpgradeRules {
 		{ "CanUpgrade -> GetDiplomaticTerritory", CAN_UPGRADE_TERRITORY_CALL, { 0xe8, 0x41, 0x0a, 0xfc, 0xff, 0x83, 0xf8, 0x01 }, 8 },
 	};
 
+	// XP2 Upgrade Start: the two "plot has no owning city" jumps that skip the strategic resource cost, and the cost block.
+	static const Check kOutsideCostChecks[] = {
+		{ "XP2 Upgrade Start: cmp cx, -1; je skip", XP2_UPGRADE_NO_CITY_JUMP_1 - 4, { 0x66, 0x83, 0xf9, 0xff, 0x0f, 0x84, 0x89, 0x00, 0x00, 0x00, 0x83, 0xfa, 0xff }, 13 },
+		{ "XP2 Upgrade Start: cmp edx, -1; je skip", XP2_UPGRADE_NO_CITY_JUMP_2 - 3, { 0x83, 0xfa, 0xff, 0x0f, 0x84, 0x80, 0x00, 0x00, 0x00, 0x48, 0x8d, 0x4d, 0xa7 }, 13 },
+		{ "XP2 Upgrade Start: cost block", XP2_UPGRADE_COST_BLOCK, { 0x83, 0xbe, 0x28, 0x02, 0x00, 0x00, 0x00, 0x7e, 0x06, 0x80, 0x7d, 0x7f, 0x00 }, 13 },
+	};
+
+	// Rewrites a `je rel32` (0f 84) to jump to `target`.
+	static bool RetargetJe(uintptr_t site, uintptr_t target) {
+		const int64_t rel = (int64_t)target - (int64_t)(site + 6);
+		if (rel > INT32_MAX || rel < INT32_MIN) return false;
+		const int32_t rel32 = (int32_t)rel;
+		DWORD old = 0;
+		if (!VirtualProtect((void*)site, 6, PAGE_EXECUTE_READWRITE, &old)) return false;
+		memcpy((uint8_t*)site + 2, &rel32, 4);
+		VirtualProtect((void*)site, 6, old, &old);
+		FlushInstructionCache(GetCurrentProcess(), (void*)site, 6);
+		return true;
+	}
+
+	// An upgrade outside the owner's borders pays its strategic resources like one inside (the game never charged it, since
+	// it never allowed it).
+	static bool PatchOutsideResourceCost(uintptr_t b) {
+		for (const Check& c : kOutsideCostChecks) {
+			if (memcmp((void*)(b + c.rva), c.bytes, c.n) != 0) {
+				DevBridge::Log("[UnitUpgradeRules] %s has unexpected bytes at 0x%llx: upgrades outside borders cost no strategic resources", c.name, (unsigned long long)c.rva);
+				return false;
+			}
+		}
+		return RetargetJe(b + XP2_UPGRADE_NO_CITY_JUMP_1, b + XP2_UPGRADE_COST_BLOCK)
+			&& RetargetJe(b + XP2_UPGRADE_NO_CITY_JUMP_2, b + XP2_UPGRADE_COST_BLOCK);
+	}
+
 	// EffectFactory<AdjustUnitProperty>::Create, then the fixed key and amount (Initialize found no Key/Amount arguments).
 	static void** __fastcall OutsideFactoryCreate(void* factory, void** out, void* definition) {
 		void** r = base_UnitPropertyCreate(factory, out, definition);
@@ -588,6 +621,7 @@ namespace UnitUpgradeRules {
 			DevBridge::Log("[UnitUpgradeRules] could not redirect CanUpgrade's territory check: %s has no effect", OUTSIDE_TERRITORY_EFFECT);
 			return;
 		}
+		PatchOutsideResourceCost(b);   // logs when it cannot; the effect still works, only without the resource cost
 		gOutsideOk = true;
 	}
 
