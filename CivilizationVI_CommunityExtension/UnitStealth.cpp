@@ -69,6 +69,11 @@ namespace UnitStealth {
 	typedef int(__fastcall* SetFormationFn)(void* formation, const int* plot, unsigned flags, unsigned flags2);
 	typedef bool(__fastcall* IsEnemyAtFn)(void* unit, const int* plot);
 	typedef unsigned(__fastcall* FriendlyCountFn)(void* unit, const void* units, bool flag);
+	typedef bool(__fastcall* SlowedByZocFn)(void* formation, const void* from, const void* to, void* p4);
+	typedef bool(__fastcall* SlowedByZocAttrFn)(void* formation, const void* from, const void* to, void* p4, void* attributes);
+	typedef bool(__fastcall* IsDefensibleFn)(void* district);
+	typedef int(__fastcall* DistrictOwnerFn)(void* district);
+	typedef void(__fastcall* DestroyUnitFn)(void* manager, void* unit, bool flag, int value);
 
 	static IsVisibleUnitFn orig_IsVisibleUnit;
 	static CombatIsUnitVisibleFn orig_CombatIsUnitVisible;
@@ -96,6 +101,16 @@ namespace UnitStealth {
 	static FriendlyCountFn orig_FriendlyCount;
 	static thread_local int gMoveScope = 0;   // inside GetBestDefender / IsEnemyAt: "ignore visibility" still hides stealthed units
 	static thread_local int gDisplacing = 0;
+	static SlowedByZocFn orig_SlowedByZoc;
+	static SlowedByZocAttrFn orig_SlowedByZocAttr;
+	static IsDefensibleFn orig_IsDefensible;
+	static DistrictOwnerFn DistrictOwner;
+	static DestroyUnitFn orig_DestroyUnit;
+	static thread_local void* gRemoving = nullptr;   // the detector DestroyUnit is removing: never counted (compared, not read)
+	// Inside IsSlowedByZOC for a formation of truly stealthed units: its owner and units (gZocCount 0 = no such test running)
+	static thread_local int gZocOwner = -1;
+	static thread_local int gZocCount = 0;
+	static thread_local void* gZocUnits[16];
 	static uint32_t gStealthKey = 0, gDetectKey = 0;
 	static bool gOk = false;
 	static bool gInstalled = false;
@@ -146,6 +161,20 @@ namespace UnitStealth {
 		{ "RangedAttackInto: revealed var +0x708", 0x15b229, { 0x48, 0x8d, 0x8f, 0x08, 0x07, 0x00, 0x00 }, 7 },
 		// Unit::Instance::RestoreVisibility sends the same event: Send(0xc1300ee7, &{owner +0x128, 1, id +0xb0}, revealed state)
 		{ "RestoreVisibility: unit id +0xb0, event", 0x3a4e20, { 0x8b, 0x8b, 0xb0, 0x00, 0x00, 0x00, 0x89, 0x4d, 0x1c, 0xc7, 0x45, 0xf0, 0xe7, 0x0e, 0x30, 0xc1 }, 16 },
+		// zone of control
+		{ "Formation::Movement::IsSlowedByZOC", SLOWED_BY_ZOC_OFFSET, { 0x48, 0x8b, 0xc4, 0x4c, 0x89, 0x48, 0x20, 0x53, 0x41, 0x55, 0x48, 0x83, 0xec, 0x68, 0x80, 0xb9 }, 16 },
+		{ "Formation::Movement::IsSlowedByZOC(attributes)", SLOWED_BY_ZOC_ATTR_OFFSET, { 0x48, 0x8b, 0xc4, 0x41, 0x54, 0x41, 0x56, 0x41, 0x57, 0x48, 0x83, 0xec, 0x50, 0x4c, 0x8b, 0xb4 }, 16 },
+		{ "IsInEnemyZOC: IsVisible(vis, enemy unit)", ZOC_IS_VISIBLE_CALL, { 0x48, 0x8b, 0x4c, 0x24, 0x48, 0x48, 0x8b, 0xd3, 0xe8, 0x89, 0xf2, 0xfd, 0xff }, 13 },
+		{ "IsInEnemyZOC: IsDefensible(district)", ZOC_IS_DEFENSIBLE_CALL, { 0x48, 0x8b, 0xc8, 0xe8, 0x8c, 0xa3, 0xe1, 0xff }, 8 },
+		{ "District::Instance::IsDefensible", IS_DEFENSIBLE_OFFSET, { 0x40, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0xd9, 0xe8, 0x52, 0xff, 0xff, 0xff }, 14 },
+		{ "District::Instance::GetOwner", DISTRICT_OWNER_OFFSET, { 0x40, 0x53, 0x48, 0x83, 0xec, 0x20, 0x48, 0x8b, 0xd9, 0xe8, 0xf2, 0x31, 0xeb, 0xff }, 14 },
+		// unit removal
+		{ "Unit::Manager::DestroyUnit", DESTROY_UNIT_OFFSET, { 0x48, 0x8b, 0xc4, 0x44, 0x88, 0x40, 0x18, 0x48, 0x89, 0x48, 0x08, 0x55, 0x41, 0x55, 0x48, 0x8d }, 16 },
+		{ "DoDelayedDeath: dying +0x2e8, DestroyUnit = vtable +0x60", DO_DELAYED_DEATH_OFFSET, { 0x48, 0x83, 0xec, 0x28, 0x80, 0xba, 0xe8, 0x02, 0x00, 0x00, 0x00, 0x74, 0x14, 0x48, 0x8b, 0x01 }, 16 },
+		// formation layout (Placement::GetFriendlyUnitsOfTypeCount(formation)): owner +0xd8, unit ids +0x258, count +0x268
+		{ "GetFriendlyUnitsOfTypeCount(formation): owner +0xd8", 0x3afd6e, { 0x8b, 0x89, 0xd8, 0x00, 0x00, 0x00 }, 6 },
+		{ "GetFriendlyUnitsOfTypeCount(formation): count +0x268", 0x3afd7e, { 0x44, 0x8b, 0xb5, 0x68, 0x02, 0x00, 0x00 }, 7 },
+		{ "GetFriendlyUnitsOfTypeCount(formation): ids +0x258", 0x3afd9e, { 0x48, 0x8b, 0x85, 0x58, 0x02, 0x00, 0x00 }, 7 },
 	};
 
 	static int Owner(void* unit) { return *(int*)((char*)unit + UNIT_OWNER); }
@@ -162,7 +191,7 @@ namespace UnitStealth {
 		const int x = *(int*)((char*)unit + UNIT_X), y = *(int*)((char*)unit + UNIT_Y);
 		for (void** node = *(void***)((char*)units + UNITS_LIST); node != nullptr; node = (void**)node[2]) {
 			void* d = node[0];
-			if (d == nullptr || !OnMap(d)) continue;
+			if (d == nullptr || d == gRemoving || !OnMap(d) || ((const char*)d)[UNIT_DYING] != 0) continue;
 			const int range = UnitProperty(d, gDetectKey);
 			if (range < 1) continue;
 			if (PlotDistance(map, *(int*)((char*)d + UNIT_X), *(int*)((char*)d + UNIT_Y), x, y) <= range) return true;
@@ -183,10 +212,69 @@ namespace UnitStealth {
 		return !Detected(viewer, unit);
 	}
 
+	static bool IsTrueStealth(void* unit);
+
+	// Zone of control test for a stealthed formation: an enemy unit next to the plot counts only when its owner has
+	// detected the formation (every unit of it stealthed from that owner = the formation is hidden from it).
+	static bool HiddenFromZocOf(int enemy) {
+		for (int i = 0; i < gZocCount; i++) if (!StealthedFrom(enemy, gZocUnits[i])) return false;
+		return true;
+	}
+
 	static bool __fastcall Hook_IsVisibleUnit(void* vis, void* unit) {
 		const bool r = orig_IsVisibleUnit(vis, unit);
 		if (!r || vis == nullptr) return r;
-		return !StealthedFrom(*(int*)((char*)vis + VIS_PLAYER), unit);
+		const int viewer = *(int*)((char*)vis + VIS_PLAYER);
+		if (StealthedFrom(viewer, unit)) return false;
+		if (gZocCount > 0 && viewer == gZocOwner && unit != nullptr && Owner(unit) != viewer && HiddenFromZocOf(Owner(unit))) return false;
+		return true;
+	}
+
+	// While IsSlowedByZOC runs for a formation whose units are all truly stealthed, IsVisible above drops the enemy units that
+	// have not detected it. Nested tests keep the outer state.
+	struct ZocScope {
+		int owner, count; void* units[16];
+		explicit ZocScope(void* formation) : owner(gZocOwner), count(gZocCount) {
+			memcpy(units, gZocUnits, sizeof(units));
+			gZocCount = 0;
+			if (formation == nullptr || !Features::On(Features::UnitStealth)) return;
+			const char* f = (const char*)formation;
+			const int fOwner = *(const int*)(f + FORMATION_OWNER);
+			const unsigned n = *(const unsigned*)(f + FORMATION_UNIT_COUNT);
+			const uint32_t* ids = *(const uint32_t* const*)(f + FORMATION_UNIT_IDS);
+			if (fOwner < 0 || fOwner >= 64 || n == 0 || n > 16 || ids == nullptr) return;
+			int k = 0;
+			for (unsigned i = 0; i < n; i++) {
+				const ComponentID id = { (int16_t)fOwner, 1, ids[i] };
+				void* u = GetUnit(&id);
+				if (u == nullptr || IsDead(u)) continue;
+				if (!IsTrueStealth(u)) return;   // one ordinary unit: the formation is held as usual
+				gZocUnits[k++] = u;
+			}
+			gZocOwner = fOwner;
+			gZocCount = k;
+		}
+		~ZocScope() { gZocOwner = owner; gZocCount = count; memcpy(gZocUnits, units, sizeof(units)); }
+	};
+
+	static bool __fastcall Hook_SlowedByZoc(void* formation, const void* from, const void* to, void* p4) {
+		ZocScope zoc(formation);
+		return orig_SlowedByZoc(formation, from, to, p4);
+	}
+
+	static bool __fastcall Hook_SlowedByZocAttr(void* formation, const void* from, const void* to, void* p4, void* attributes) {
+		ZocScope zoc(formation);
+		return orig_SlowedByZocAttr(formation, from, to, p4, attributes);
+	}
+
+	// IsInEnemyZOC: a defensible district at war with the mover holds it. Inside a stealthed formation's test, a district
+	// whose owner has not detected the formation is not defensible; every other caller gets the game's answer.
+	static bool __fastcall Hook_IsDefensible(void* district) {
+		const bool r = orig_IsDefensible(district);
+		if (!r || gZocCount == 0 || district == nullptr) return r;
+		const int owner = DistrictOwner(district);
+		if (owner < 0 || owner == gZocOwner) return r;
+		return !HiddenFromZocOf(owner);
 	}
 
 	static bool __fastcall Hook_CombatIsUnitVisible(int player, void* unit, unsigned flags) {
@@ -316,30 +404,66 @@ namespace UnitStealth {
 		}
 	}
 
+	// The other players' truly stealthed units within `range` of (x1, y1) or (x2, y2) (an off-map coordinate = no such plot),
+	// with the local player's revealed state of each now. At most 64.
+	static int CollectWatched(int local, int range, int x1, int y1, int x2, int y2, void* map, void* vis, Watched* watched) {
+		int n = 0;
+		ForEachOtherUnit(local, [&](void* u) {
+			if (n >= 64 || !OnMap(u) || ((const char*)u)[UNIT_HIDDEN] == 0 || UnitProperty(u, gStealthKey) < 1) return;
+			const int ux = *(int*)((char*)u + UNIT_X), uy = *(int*)((char*)u + UNIT_Y);
+			const bool near1 = x1 > -9999 && y1 > -9999 && PlotDistance(map, x1, y1, ux, uy) <= range;
+			const bool near2 = x2 > -9999 && y2 > -9999 && PlotDistance(map, x2, y2, ux, uy) <= range;
+			if (near1 || near2) watched[n++] = { u, RevealedState(vis, u) };
+		});
+		return n;
+	}
+
+	// Send the engine's "unit visibility changed" event with each watched unit's state now (only the changed ones, or all).
+	static void SendRevealed(const Watched* watched, int n, void* vis, bool all) {
+		for (int i = 0; i < n; i++) {
+			const int after = RevealedState(vis, watched[i].unit);
+			if (!all && after == watched[i].before) continue;
+			const ComponentID id = { (int16_t)Owner(watched[i].unit), 1, *(uint32_t*)((char*)watched[i].unit + UNIT_ID) };
+			EventSend(UNIT_VISIBILITY_CHANGED_EVENT, &id, after);
+		}
+	}
+
+	// The local player's detection range of this unit (0 = not a local-player detector, or the feature is off).
+	static int LocalDetectorRange(void* unit, int* local) {
+		*local = unit != nullptr ? GetLocalPlayer() : -1;
+		return (*local >= 0 && Owner(unit) == *local && Features::On(Features::UnitStealth)) ? UnitProperty(unit, gDetectKey) : 0;
+	}
+
 	static int PlacementSetWithRefresh(void* unit, const int* plot, unsigned flags, unsigned flags2) {
-		const int local = unit != nullptr ? GetLocalPlayer() : -1;
-		const int range = (local >= 0 && Owner(unit) == local && Features::On(Features::UnitStealth)) ? UnitProperty(unit, gDetectKey) : 0;
+		int local = -1;
+		const int range = LocalDetectorRange(unit, &local);
 		if (range < 1 || plot == nullptr) return orig_PlacementSet(unit, plot, flags, flags2);
 		void* map = EditMap();
 		void* vis = GetLocalVisibility();
 		if (map == nullptr || vis == nullptr) return orig_PlacementSet(unit, plot, flags, flags2);
-		const int ox = *(int*)((char*)unit + UNIT_X), oy = *(int*)((char*)unit + UNIT_Y), nx = plot[0], ny = plot[1];
-		Watched watched[64]; int n = 0;
-		ForEachOtherUnit(local, [&](void* u) {
-			if (n >= 64 || !OnMap(u) || ((const char*)u)[UNIT_HIDDEN] == 0 || UnitProperty(u, gStealthKey) < 1) return;
-			const int ux = *(int*)((char*)u + UNIT_X), uy = *(int*)((char*)u + UNIT_Y);
-			const bool nearOld = ox > -9999 && oy > -9999 && PlotDistance(map, ox, oy, ux, uy) <= range;
-			const bool nearNew = nx > -9999 && ny > -9999 && PlotDistance(map, nx, ny, ux, uy) <= range;
-			if (nearOld || nearNew) watched[n++] = { u, RevealedState(vis, u) };
-		});
+		Watched watched[64];
+		const int n = CollectWatched(local, range, *(int*)((char*)unit + UNIT_X), *(int*)((char*)unit + UNIT_Y), plot[0], plot[1], map, vis, watched);
 		const int r = orig_PlacementSet(unit, plot, flags, flags2);
-		for (int i = 0; i < n; i++) {
-			const int after = RevealedState(vis, watched[i].unit);
-			if (after == watched[i].before) continue;
-			const ComponentID id = { (int16_t)Owner(watched[i].unit), 1, *(uint32_t*)((char*)watched[i].unit + UNIT_ID) };
-			EventSend(UNIT_VISIBILITY_CHANGED_EVENT, &id, after);
-		}
+		SendRevealed(watched, n, vis, false);
 		return r;
+	}
+
+	// A local-player detector is removed (killed in combat, deleted, Lua Kill: all reach DestroyUnit, directly or after the
+	// delayed death). The stealthed units around it get their state sent again afterwards, changed or not: with a delayed
+	// death the detector stopped counting before this call (Detected skips dying units), while the map still shows them.
+	static void __fastcall Hook_DestroyUnit(void* manager, void* unit, bool flag, int value) {
+		int local = -1;
+		const int range = (unit != nullptr && OnMap(unit)) ? LocalDetectorRange(unit, &local) : 0;
+		void* map = range >= 1 ? EditMap() : nullptr;
+		void* vis = range >= 1 ? GetLocalVisibility() : nullptr;
+		if (map == nullptr || vis == nullptr) { orig_DestroyUnit(manager, unit, flag, value); return; }
+		Watched watched[64];
+		const int n = CollectWatched(local, range, *(int*)((char*)unit + UNIT_X), *(int*)((char*)unit + UNIT_Y), -10000, -10000, map, vis, watched);
+		void* previous = gRemoving;
+		gRemoving = unit;   // still in its owner's list during the call: not a detector any more
+		orig_DestroyUnit(manager, unit, flag, value);
+		SendRevealed(watched, n, vis, true);
+		gRemoving = previous;
 	}
 
 	// Every unit placement: refresh the local player's view when a detector moved, then displace stealthed units it walked onto.
@@ -410,6 +534,7 @@ namespace UnitStealth {
 		GetUnits = (GetUnitsFn)(b + GET_UNITS_OFFSET);
 		IsValidLocation = (IsValidLocationFn)(b + IS_VALID_LOCATION_OFFSET);
 		SetFormation = (SetFormationFn)(b + SET_FORMATION_OFFSET);
+		DistrictOwner = (DistrictOwnerFn)(b + DISTRICT_OWNER_OFFSET);
 		gStealthKey = MakeHash(STEALTH_PROPERTY);
 		gDetectKey = MakeHash(DETECT_PROPERTY);
 		gOk = true;
@@ -421,7 +546,11 @@ namespace UnitStealth {
 			&& Hook(BEST_DEFENDER_OFFSET, (void*)&Hook_BestDefender, &orig_BestDefender)
 			&& Hook(BEST_DEFENDER_UI_OFFSET, (void*)&Hook_BestDefenderUi, &orig_BestDefenderUi)
 			&& Hook(IS_ENEMY_AT_OFFSET, (void*)&Hook_IsEnemyAt, &orig_IsEnemyAt)
-			&& Hook(FRIENDLY_COUNT_OFFSET, (void*)&Hook_FriendlyCount, &orig_FriendlyCount);
+			&& Hook(FRIENDLY_COUNT_OFFSET, (void*)&Hook_FriendlyCount, &orig_FriendlyCount)
+			&& Hook(SLOWED_BY_ZOC_OFFSET, (void*)&Hook_SlowedByZoc, &orig_SlowedByZoc)
+			&& Hook(SLOWED_BY_ZOC_ATTR_OFFSET, (void*)&Hook_SlowedByZocAttr, &orig_SlowedByZocAttr)
+			&& Hook(IS_DEFENSIBLE_OFFSET, (void*)&Hook_IsDefensible, &orig_IsDefensible)
+			&& Hook(DESTROY_UNIT_OFFSET, (void*)&Hook_DestroyUnit, &orig_DestroyUnit);
 		gInstalled = ok;
 		DevBridge::Log("[UnitStealth] hooks %s (%s, %s)", ok ? "installed" : "FAILED", STEALTH_PROPERTY, DETECT_PROPERTY);
 	}
