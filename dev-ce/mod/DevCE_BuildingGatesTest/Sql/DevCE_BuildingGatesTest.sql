@@ -17,3 +17,8 @@ INSERT INTO ModifierArguments (ModifierId, Name, Value) VALUES
 	('DEVCE_TEST_GOD_KING_GATE', 'Amount', 1);
 
 INSERT INTO PolicyModifiers (PolicyType, ModifierId) VALUES ('POLICY_GOD_KING', 'DEVCE_TEST_GOD_KING_GATE');
+
+-- Projects: the Holy Site and Campus district projects need God King too.
+INSERT INTO DevCE_ProjectGates (ProjectType, Property, Description) VALUES
+	('PROJECT_ENHANCE_DISTRICT_HOLY_SITE', 'DEVCE_TEST_GOD_KING', 'LOC_DEVCE_TEST_NEEDS_GOD_KING'),
+	('PROJECT_ENHANCE_DISTRICT_CAMPUS', 'DEVCE_TEST_GOD_KING', NULL);

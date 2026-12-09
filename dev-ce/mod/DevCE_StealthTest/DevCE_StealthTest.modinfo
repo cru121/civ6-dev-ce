@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="5b1c7e2a-3f4d-4c8e-9a61-2d7f0b9e4a13" version="1">
+	<Properties>
+		<Name>Dev CE Stealth Test</Name>
+		<Teaser>Scouts, Slingers and Builders are truly stealthed; Warriors detect adjacent stealthed units (needs Dev CE).</Teaser>
+		<Description>Test for Dev CE true stealth. Every player's Scouts, Slingers and Builders get hidden visibility plus the unit property DEVCE_TRUE_STEALTH = 1: other players cannot see them even from adjacent tiles. Warriors get DEVCE_STEALTH_DETECT = 1 and see stealthed units on adjacent tiles, for their own player only.</Description>
+		<Authors>slothoth</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCST_SQL">
+			<File>Sql/DevCE_StealthTest.sql</File>
+		</UpdateDatabase>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_StealthTest.sql</File>
+	</Files>
+</Mod>

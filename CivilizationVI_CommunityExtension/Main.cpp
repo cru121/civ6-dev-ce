@@ -50,6 +50,14 @@
 #include "CityRadius.h"
 #include "GoldPurchase.h"
 #include "FoodProduction.h"
+#include "BarbarianPeace.h"
+#include "Anarchy.h"
+#include "HiddenNationality.h"
+#include "UnitStealth.h"
+#include "LocalGreatPeople.h"
+#include "MovementRules.h"
+#include "TradeRouteCollections.h"
+#include "TradeRouteYields.h"
 
 static std::once_flag g_initFlag;
 static bool g_consoleAllocated = false;
@@ -201,6 +209,14 @@ static void InitHooks() {
     CityRadius::Create();
     GoldPurchase::Create();
     FoodProduction::Create();
+    BarbarianPeace::Create();
+    Anarchy::Create();
+    UnitStealth::Create();
+    HiddenNationality::Create();
+    LocalGreatPeople::Create();
+    MovementRules::Create();
+    TradeRouteYields::Create();
+    TradeRouteCollections::Create();
 
     std::cout << "Hooks initialized!\n";
 }

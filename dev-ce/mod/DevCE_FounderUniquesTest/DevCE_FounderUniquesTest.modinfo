@@ -3,7 +3,7 @@
 	<Properties>
 		<Name>Dev CE Founder Uniques Test (experimental)</Name>
 		<Teaser>Test: cities you did not found can build their founder's unique units and buildings.</Teaser>
-		<Description>TEST MOD for the Dev CE founder uniques. Every city of a major civ gets DEVCE_BUILD_FOUNDER_UNIQUES = 1; in a city founded by another player you can then also build that player's unique units and buildings (your own units stay: e.g. both Legion and Swordsman in a captured Roman city). Needs the Dev CE GameCore mod.</Description>
+		<Description>TEST MOD for the Dev CE founder uniques. Play France: its cities get DEVCE_BUILD_FOUNDER_UNIQUES = 1 (civilization ability); in a city founded by another player you can then also build that player's unique units, buildings and districts (your own units stay: e.g. both Legion and Swordsman in a captured Roman city). Needs the Dev CE GameCore mod.</Description>
 		<Authors>Dev CE</Authors>
 		<CompatibleVersions>2.0</CompatibleVersions>
 		<AffectsSavedGames>1</AffectsSavedGames>

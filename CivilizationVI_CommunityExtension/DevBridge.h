@@ -63,6 +63,7 @@ namespace DevBridge {
 	// The reverse case: hand-written methods on an interface whose registration function the generated table hooks. The generated hook calls
 	// HandExtra_<iface>(L, t) right after its own methods (gen_bridge.py HAND_EXTRA).
 	void HandExtra_IUnitGreatPerson(hks::lua_State* L, int t);   // GreatPersonAssign.cpp: SetGreatPersonType
+	void HandExtra_IPlayerCulture(hks::lua_State* L, int t);     // Anarchy.cpp: SetInAnarchy, IsInAnarchy, GetAnarchyEndTurn
 
 	int Dispatch(hks::lua_State* L, int index);   // called by the generated thin wrappers
 	void InstallGeneratedHooks();                 // generated: hooks the PushMethods/RegisterMembers of each interface

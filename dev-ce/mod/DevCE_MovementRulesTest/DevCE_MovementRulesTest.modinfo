@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="c38eac88-eb7d-4368-9304-79e1eb73f4ab" version="1">
+	<Properties>
+		<Name>Dev CE Movement Rules Test (experimental)</Name>
+		<Teaser>Test: Scouts half cost in desert and may use enemy roads; Warriors half cost in woods; ancient roads cost 0.5.</Teaser>
+		<Description>TEST MOD for the Dev CE movement rules. Turns on CAPABILITY_DEVCE_NO_ENEMY_ROADS. Ancient roads cost 0.5 (so roads show early). Scouts: 50% less on desert and desert hills, and keep road movement in enemy territory. Warriors: 50% less in woods (25% from the ability plus 25% from a second modifier on the same property, to show stacking). Check the move path preview and moves left. Needs the Dev CE GameCore mod and Dev CE Movement Rules.</Description>
+		<Authors>Dev CE</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+		<Mod id="dfeb11bf-afcf-4c86-b0b9-e8fd6706346e" title="Dev CE Movement Rules (experimental)" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCMRT_SQL">
+			<File>Sql/DevCE_MovementRulesTest.sql</File>
+		</UpdateDatabase>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_MovementRulesTest.sql</File>
+	</Files>
+</Mod>

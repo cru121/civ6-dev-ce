@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="cb94e365-b4ca-4447-892b-59352b11d888" version="1">
+	<Properties>
+		<Name>Dev CE Trade Route Collections Test (experimental)</Name>
+		<Teaser>Test: every trade route gives +2 culture to its destination city and +1 science to its origin city, stacking per route; +3 gold more from cities with a Monument.</Teaser>
+		<Description>TEST MOD for the Dev CE trade route collections. Every major civ's trade routes give +2 culture to the destination city and +1 science to the origin city, per route: two routes into one city give +4 culture. Routes that start in a city with a Monument also give the destination +3 gold (COLLECTION_CITY_TRADE_ROUTES). The bonus starts with the route and ends with it; save and reload to check it survives. Needs the Dev CE GameCore mod and Dev CE Trade Route Collections.</Description>
+		<Authors>Dev CE</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+		<Mod id="6a213857-a760-4512-9534-03d05a99fb6b" title="Dev CE Trade Route Collections (experimental)" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCTRCT_SQL">
+			<File>Sql/DevCE_TradeRouteCollectionsTest.sql</File>
+		</UpdateDatabase>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_TradeRouteCollectionsTest.sql</File>
+	</Files>
+</Mod>

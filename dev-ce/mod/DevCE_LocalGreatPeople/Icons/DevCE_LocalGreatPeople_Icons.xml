@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<GameInfo>
+	<!-- chance mode's generic great person uses the Great Scientist's icons -->
+	<IconAliases>
+		<Row Name="ICON_UNIT_DEVCE_GREAT_PERSON" OtherName="ICON_UNIT_GREAT_SCIENTIST"/>
+		<Row Name="ICON_UNIT_DEVCE_GREAT_PERSON_PORTRAIT" OtherName="ICON_UNIT_GREAT_SCIENTIST_PORTRAIT"/>
+		<Row Name="ICON_UNIT_DEVCE_GREAT_PERSON_WHITE" OtherName="ICON_UNIT_GREAT_SCIENTIST_WHITE"/>
+		<Row Name="ICON_UNIT_DEVCE_GREAT_PERSON_BLACK" OtherName="ICON_UNIT_GREAT_SCIENTIST_BLACK"/>
+	</IconAliases>
+</GameInfo>
