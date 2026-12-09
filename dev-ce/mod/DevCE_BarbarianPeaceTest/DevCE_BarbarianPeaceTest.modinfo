@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="6e95bff2-1bf6-4ecc-9a23-2a80e5faeb8d" version="1">
+	<Properties>
+		<Name>Dev CE Barbarian Peace Test (experimental)</Name>
+		<Teaser>Test: while Discipline is slotted, you are at peace with the barbarians.</Teaser>
+		<Description>TEST MOD for the Dev CE barbarian peace. A player with the Discipline policy slotted gets the player property DEVCE_BARBARIAN_PEACE: neither side can attack the other, barbarian scouts that spot the player's cities do not start raids, and barbarians may still walk through the player's territory. Unslot Discipline to be at war with them again. Needs the Dev CE GameCore mod.</Description>
+		<Authors>Dev CE</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCBPT_SQL">
+			<File>Sql/DevCE_BarbarianPeaceTest.sql</File>
+		</UpdateDatabase>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_BarbarianPeaceTest.sql</File>
+	</Files>
+</Mod>

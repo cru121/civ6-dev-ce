@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="63a47f26-bb00-4523-800a-5f487044d695" version="1">
+	<Properties>
+		<Name>Dev CE Local Great People</Name>
+		<Teaser>Great person points per city: a city reaching its threshold spawns the great person (needs Dev CE).</Teaser>
+		<Description>EXPERIMENTAL, SINGLE PLAYER ONLY. Defines the game capabilities CAPABILITY_DEVCE_LOCAL_GREAT_PEOPLE (great person points are earned per city; a city reaching a class's threshold spawns its candidate) and CAPABILITY_DEVCE_CHANCE_GREAT_PEOPLE (one pooled threshold per city; the class is rolled by the city's points), and the table DevCE_GreatPeopleThresholds (Earned, Threshold): the extra threshold on top of the candidate's cost for the number of great people a city has earned, at Standard speed. Nothing changes until a mod adds the capability to GameCapabilities. It also lists the great people a city can buy (gold and faith) in the production panel: it replaces ProductionPanel with the same script as DevCE_GoldPurchase (base panel + GetData wrappers), so it does not work together with other ProductionPanel replacements (CQUI, BBG, ...); copy the wrappers into those instead. Needs the Dev CE GameCore mod.</Description>
+		<Authors>Dev CE</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCLGP_SQL">
+			<Properties><LoadOrder>-100</LoadOrder></Properties>
+			<File>Sql/DevCE_LocalGreatPeople.sql</File>
+		</UpdateDatabase>
+		<ReplaceUIScript id="DCLGP_ProductionPanel">
+			<Properties>
+				<LuaContext>ProductionPanel</LuaContext>
+				<LuaReplace>UI/ProductionPanel_DevCE_LocalGreatPeople.lua</LuaReplace>
+			</Properties>
+		</ReplaceUIScript>
+		<UpdateIcons id="DCLGP_Icons">
+			<File>Icons/DevCE_LocalGreatPeople_Icons.xml</File>
+		</UpdateIcons>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_LocalGreatPeople.sql</File>
+		<File>UI/ProductionPanel_DevCE_LocalGreatPeople.lua</File>
+		<File>Icons/DevCE_LocalGreatPeople_Icons.xml</File>
+	</Files>
+</Mod>

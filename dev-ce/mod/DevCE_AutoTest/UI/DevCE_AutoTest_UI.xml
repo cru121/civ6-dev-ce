@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dev CE AutoTest: no controls; the script does the UI-only requests (end turn, city / unit operations, target lists) for the
+     gameplay test runner. -->
+<Context Name="DevCE_AutoTest_UI"/>

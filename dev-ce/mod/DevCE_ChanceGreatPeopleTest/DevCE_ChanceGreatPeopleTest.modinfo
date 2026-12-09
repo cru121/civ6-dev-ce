@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Mod id="63a47f26-bb00-4523-800a-69487044dfa5" version="1">
+	<Properties>
+		<Name>Dev CE LGP Chance Test</Name>
+		<Teaser>Test: the chance variant of local great people (enable together with the Local Great People Test).</Teaser>
+		<Description>TEST MOD for the Dev CE local great people, chance variant. Adds CAPABILITY_DEVCE_CHANCE_GREAT_PEOPLE; enable it together with Dev CE Local Great People Test (same Monument / Palace points). Each city rolls among the classes it has points in; the DevBridge log shows every great person earned. Needs the Dev CE GameCore mod. Start a new game.</Description>
+		<Authors>Dev CE</Authors>
+		<CompatibleVersions>2.0</CompatibleVersions>
+		<AffectsSavedGames>1</AffectsSavedGames>
+	</Properties>
+	<Dependencies>
+		<Mod id="4873eb62-8ccc-4574-b784-dda455e74e68" title="Expansion: Gathering Storm" />
+		<Mod id="63a47f26-bb00-4523-800a-5f487069d695" title="Dev CE LGP Test" />
+	</Dependencies>
+	<InGameActions>
+		<UpdateDatabase id="DCCGPT_SQL">
+			<File>Sql/DevCE_ChanceGreatPeopleTest.sql</File>
+		</UpdateDatabase>
+	</InGameActions>
+	<Files>
+		<File>Sql/DevCE_ChanceGreatPeopleTest.sql</File>
+	</Files>
+</Mod>

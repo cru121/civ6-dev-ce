@@ -2968,6 +2968,7 @@ static void __cdecl hook_reg_22(void* a, void* b, void* c) {
 	if (gStates[1009].ok) { PushLuaMethod(L, l_1009, "lDevDevOracle_GetCultureYield", t, "DevOracle_GetCultureYield"); }
 	if (gStates[1010].ok) { PushLuaMethod(L, l_1010, "lDevDevOracle_GetNumPolicySlots", t, "DevOracle_GetNumPolicySlots"); }
 	Log("[DevBridge] IPlayerCulture: 51 methods added to the Lua object", "IPlayerCulture", 51);
+	HandExtra_IPlayerCulture(L, t);   // hand-written methods (DevBridge.h)
 	base_reg_22(a, b, c);
 }
 // IPlayerDiplomacy::PushMethods  void(Lua::IPlayerDiplomacy* this, lua_State* L, int t)

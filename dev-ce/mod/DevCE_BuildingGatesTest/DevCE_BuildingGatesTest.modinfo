@@ -2,8 +2,8 @@
 <Mod id="1362274a-979d-4838-91e3-47239f322e4d" version="1">
 	<Properties>
 		<Name>Dev CE Building Gates Test (experimental)</Name>
-		<Teaser>Test: Monument, Pyramids and Oracle can only be built while God King is slotted.</Teaser>
-		<Description>TEST MOD for the Dev CE building gates. Monument, Pyramids and Oracle are gated on the city property DEVCE_TEST_GOD_KING, which every city of a player has while the God King policy is slotted. Start one, unslot God King: it leaves the queue but keeps its progress; slot it again and continue. Needs the Dev CE GameCore mod and Dev CE Building Gates.</Description>
+		<Teaser>Test: Monument, Pyramids, Oracle and the Holy Site and Campus projects can only be built while God King is slotted.</Teaser>
+		<Description>TEST MOD for the Dev CE building gates. Monument, Pyramids, Oracle and the Holy Site and Campus district projects are gated on the city property DEVCE_TEST_GOD_KING, which every city of a player has while the God King policy is slotted. Start one, unslot God King: it leaves the queue but keeps its progress; slot it again and continue. Needs the Dev CE GameCore mod and Dev CE Building Gates.</Description>
 		<Authors>Dev CE</Authors>
 		<CompatibleVersions>2.0</CompatibleVersions>
 		<AffectsSavedGames>1</AffectsSavedGames>
