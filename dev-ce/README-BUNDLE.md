@@ -26,7 +26,11 @@ Feature mods (data tables or properties a modder can use), each followed by its 
 - `DevCE_UnitPropertyRequirements`: requirement type for unit properties.
 - `DevCE_UnitUpgrades`, `DevCE_UpgradeFallback`, `DevCE_UnitAltUpgradeTest`: upgrade rules, fallbacks, alternate upgrade paths.
 - `DevCE_GoldPurchase` (+`Test`): buy build-only units and buildings with gold.
-- Test-only: `DevCE_CityRadiusTest` (city work radius up to 5), `DevCE_FoodProductionTest`, `DevCE_FounderUniquesTest`, `DevCE_DistrictCitizensTest`.
+- `DevCE_LocalGreatPeople` (+`Test`, `ChanceGreatPeopleTest`): great people points per city, optional chance-based recruiting.
+- `DevCE_MovementRules` (+`Test`): movement cost discounts by terrain/feature, no enemy roads.
+- `DevCE_TradeRouteYields`, `DevCE_TradeRouteCollections` (+`Test` each): yields and modifier collections for trade route origins and destinations.
+- `DevCE_AutoTest`: scripted in-game checks of all of the above, run from FireTuner in a throwaway game (see its README); it needs every other slothoth mod enabled.
+- Test-only: `DevCE_AnarchyTest`, `DevCE_BarbarianPeaceTest`, `DevCE_HiddenNationalityTest`, `DevCE_StealthTest`, `DevCE_CityRadiusTest` (city work radius up to 5), `DevCE_FoodProductionTest`, `DevCE_FounderUniquesTest`, `DevCE_DistrictCitizensTest`.
 The test mods change the game on purpose (cheap wonders, free gold, ...): use them in throwaway games only.
 
 ## 6. henno
